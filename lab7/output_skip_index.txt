@@ -1,0 +1,8 @@
+Aggregate  (cost=3354.88..3354.89 rows=1 width=8) (actual time=26.336..26.338 rows=1.00 loops=1)
+  Buffers: shared hit=1103
+  ->  Seq Scan on visit  (cost=0.00..3353.00 rows=750 width=0) (actual time=0.041..25.717 rows=12461.00 loops=1)
+        Filter: (EXTRACT(month FROM visit_date) = '5'::numeric)
+        Rows Removed by Filter: 137539
+        Buffers: shared hit=1103
+Planning Time: 0.171 ms
+Execution Time: 26.372 ms
