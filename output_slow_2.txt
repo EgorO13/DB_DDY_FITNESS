@@ -1,0 +1,75 @@
+Limit  (cost=60209.87..60209.99 rows=50 width=114) (actual time=2140.318..2140.344 rows=50.00 loops=1)
+  Buffers: shared hit=3625, temp read=656 written=658
+  ->  Sort  (cost=60209.87..60259.87 rows=20000 width=114) (actual time=2140.316..2140.333 rows=50.00 loops=1)
+        Sort Key: (count(DISTINCT v.visit_id)) DESC, (COALESCE(((sum(DISTINCT (pd.price + ((pd.pay_dock_id)::numeric * 0.0000001))))::numeric(12,2) - COALESCE((sum(DISTINCT ((pd.pay_dock_id)::numeric * 0.0000001)))::numeric(12,2), '0'::numeric)), '0'::numeric)) DESC
+        Sort Method: top-N heapsort  Memory: 36kB
+        Buffers: shared hit=3625, temp read=656 written=658
+        ->  GroupAggregate  (cost=29560.49..59545.48 rows=20000 width=114) (actual time=494.895..2125.899 rows=20000.00 loops=1)
+              Group Key: cl.client_id
+              Buffers: shared hit=3625, temp read=656 written=658
+              ->  Incremental Sort  (cost=29560.49..48729.65 rows=373303 width=48) (actual time=494.727..1296.656 rows=379036.00 loops=1)
+                    Sort Key: cl.client_id, v.visit_id
+                    Presorted Key: cl.client_id
+                    Full-sort Groups: 8304  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+                    Pre-sorted Groups: 1742  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                    Buffers: shared hit=3625, temp read=656 written=658
+                    ->  Merge Left Join  (cost=29559.79..35782.42 rows=373303 width=48) (actual time=494.655..833.617 rows=379036.00 loops=1)
+                          Merge Cond: (cl.client_id = p.client_id)
+                          Buffers: shared hit=3625, temp read=656 written=658
+                          ->  Sort  (cost=10268.94..10455.56 rows=74648 width=30) (actual time=111.297..137.914 rows=75654.00 loops=1)
+                                Sort Key: cl.client_id
+                                Sort Method: external merge  Disk: 3120kB
+                                Buffers: shared hit=1331, temp read=390 written=391
+                                ->  Hash Right Join  (cost=678.00..4227.00 rows=74648 width=30) (actual time=4.998..54.158 rows=75654.00 loops=1)
+                                      Hash Cond: (v.client_id = cl.client_id)
+                                      Buffers: shared hit=1331
+                                      ->  Seq Scan on visit v  (cost=0.00..3353.00 rows=74648 width=8) (actual time=0.023..21.205 rows=75185.00 loops=1)
+                                            Filter: ((visit_date >= '2026-01-01'::date) AND (visit_date <= '2026-12-31'::date))
+                                            Rows Removed by Filter: 74815
+                                            Buffers: shared hit=1103
+                                      ->  Hash  (cost=428.00..428.00 rows=20000 width=26) (actual time=4.877..4.879 rows=20000.00 loops=1)
+                                            Buckets: 32768  Batches: 1  Memory Usage: 1428kB
+                                            Buffers: shared hit=228
+                                            ->  Seq Scan on client cl  (cost=0.00..428.00 rows=20000 width=26) (actual time=0.017..2.069 rows=20000.00 loops=1)
+                                                  Buffers: shared hit=228
+                          ->  Materialize  (cost=19290.73..19790.82 rows=100017 width=22) (actual time=383.344..481.251 rows=378484.00 loops=1)
+                                Storage: Memory  Maximum Storage: 17kB
+                                Buffers: shared hit=2294, temp read=266 written=267
+                                ->  Sort  (cost=19290.73..19540.78 rows=100017 width=22) (actual time=383.321..416.056 rows=100017.00 loops=1)
+                                      Sort Key: p.client_id
+                                      Sort Method: external merge  Disk: 2128kB
+                                      Buffers: shared hit=2294, temp read=266 written=267
+                                      ->  Hash Left Join  (cost=6037.37..8929.88 rows=100017 width=22) (actual time=86.091..286.338 rows=100017.00 loops=1)
+                                            Hash Cond: (b.product_id = s.product_id)
+                                            Buffers: shared hit=2294
+                                            ->  Hash Left Join  (cost=5290.87..7920.81 rows=100017 width=22) (actual time=72.485..226.229 rows=100017.00 loops=1)
+                                                  Hash Cond: (p.purchase_id = b.purchase_id)
+                                                  Buffers: shared hit=2110
+                                                  ->  Hash Right Join  (cost=2986.38..5353.77 rows=100017 width=18) (actual time=38.717..133.861 rows=100017.00 loops=1)
+                                                        Hash Cond: (pd.purchase_id = p.purchase_id)
+                                                        Buffers: shared hit=1472
+                                                        ->  Seq Scan on pay_dock pd  (cost=0.00..2236.00 rows=50048 width=14) (actual time=0.035..28.768 rows=50043.00 loops=1)
+                                                              Filter: ((payment_date >= '2026-01-01'::date) AND (payment_date <= '2026-12-31'::date))
+                                                              Rows Removed by Filter: 49957
+                                                              Buffers: shared hit=736
+                                                        ->  Hash  (cost=1736.17..1736.17 rows=100017 width=8) (actual time=38.454..38.455 rows=100017.00 loops=1)
+                                                              Buckets: 131072  Batches: 1  Memory Usage: 4931kB
+                                                              Buffers: shared hit=736
+                                                              ->  Seq Scan on purchase p  (cost=0.00..1736.17 rows=100017 width=8) (actual time=0.036..13.836 rows=100017.00 loops=1)
+                                                                    Buffers: shared hit=736
+                                                  ->  Hash  (cost=1888.21..1888.21 rows=33302 width=8) (actual time=33.470..33.471 rows=33318.00 loops=1)
+                                                        Buckets: 65536  Batches: 1  Memory Usage: 1814kB
+                                                        Buffers: shared hit=638
+                                                        ->  Seq Scan on booking b  (cost=0.00..1888.21 rows=33302 width=8) (actual time=0.020..21.637 rows=33318.00 loops=1)
+                                                              Filter: (status = 'visited'::booking_enum)
+                                                              Rows Removed by Filter: 66699
+                                                              Buffers: shared hit=638
+                                            ->  Hash  (cost=434.00..434.00 rows=25000 width=4) (actual time=13.477..13.478 rows=25000.00 loops=1)
+                                                  Buckets: 32768  Batches: 1  Memory Usage: 1135kB
+                                                  Buffers: shared hit=184
+                                                  ->  Seq Scan on service s  (cost=0.00..434.00 rows=25000 width=4) (actual time=0.035..5.311 rows=25000.00 loops=1)
+                                                        Buffers: shared hit=184
+Planning:
+  Buffers: shared hit=123 dirtied=1
+Planning Time: 2.556 ms
+Execution Time: 2170.699 ms

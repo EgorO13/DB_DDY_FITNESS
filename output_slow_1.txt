@@ -1,0 +1,55 @@
+GroupAggregate  (cost=3770.34..3811.84 rows=300 width=128) (actual time=426.308..667.354 rows=100.00 loops=1)
+  Group Key: st.staff_id, sr.grade
+  Buffers: shared hit=16 read=1240, temp read=924 written=926
+  ->  Sort  (cost=3770.34..3772.84 rows=1000 width=63) (actual time=424.508..505.170 rows=100514.00 loops=1)
+        Sort Key: st.staff_id, sr.grade, g.address
+        Sort Method: external merge  Disk: 7392kB
+        Buffers: shared hit=16 read=1240, temp read=924 written=926
+        ->  Hash Right Join  (cost=2355.02..3720.51 rows=1000 width=63) (actual time=83.699..217.758 rows=100514.00 loops=1)
+              Hash Cond: (prod.staff_id = st.staff_id)
+              Buffers: shared hit=5 read=1240
+              ->  Hash Right Join  (cost=2340.37..3693.36 rows=500 width=20) (actual time=78.371..151.356 rows=50079.00 loops=1)
+                    Hash Cond: (w.product_id = prod.product_id)
+                    Buffers: shared hit=2 read=1238
+                    ->  Seq Scan on workout w  (cost=0.00..1156.08 rows=75008 width=8) (actual time=1.699..15.478 rows=75008.00 loops=1)
+                          Buffers: shared hit=1 read=405
+                    ->  Hash  (cost=2334.12..2334.12 rows=500 width=16) (actual time=76.649..76.650 rows=50079.00 loops=1)
+                          Buckets: 65536 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 2860kB
+                          Buffers: shared hit=1 read=833
+                          ->  Seq Scan on product prod  (cost=0.00..2334.12 rows=500 width=16) (actual time=2.607..60.746 rows=50079.00 loops=1)
+                                Filter: (EXTRACT(year FROM product_date) = '2026'::numeric)
+                                Rows Removed by Filter: 49929
+                                Buffers: shared hit=1 read=833
+              ->  Hash  (cost=12.15..12.15 rows=200 width=47) (actual time=5.250..5.255 rows=200.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 24kB
+                    Buffers: shared hit=3 read=2
+                    ->  Hash Left Join  (cost=7.38..12.15 rows=200 width=47) (actual time=5.087..5.215 rows=200.00 loops=1)
+                          Hash Cond: (wig.gym_id = g.gym_id)
+                          Buffers: shared hit=3 read=2
+                          ->  Hash Join  (cost=5.81..9.97 rows=200 width=34) (actual time=5.038..5.132 rows=200.00 loops=1)
+                                Hash Cond: (st.staff_role_id = sr.staff_role_id)
+                                Buffers: shared hit=2 read=2
+                                ->  Hash Right Join  (cost=4.25..7.80 rows=200 width=34) (actual time=2.251..2.309 rows=200.00 loops=1)
+                                      Hash Cond: (wig.staff_id = st.staff_id)
+                                      Buffers: shared hit=2 read=1
+                                      ->  Seq Scan on work_in_gym wig  (cost=0.00..3.00 rows=200 width=8) (actual time=2.183..2.193 rows=200.00 loops=1)
+                                            Buffers: shared read=1
+                                      ->  Hash  (cost=3.00..3.00 rows=100 width=30) (actual time=0.053..0.053 rows=100.00 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                            Buffers: shared hit=2
+                                            ->  Seq Scan on staff st  (cost=0.00..3.00 rows=100 width=30) (actual time=0.023..0.035 rows=100.00 loops=1)
+                                                  Buffers: shared hit=2
+                                ->  Hash  (cost=1.25..1.25 rows=25 width=8) (actual time=2.776..2.777 rows=25.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared read=1
+                                      ->  Seq Scan on staff_role sr  (cost=0.00..1.25 rows=25 width=8) (actual time=2.757..2.761 rows=25.00 loops=1)
+                                            Buffers: shared read=1
+                          ->  Hash  (cost=1.25..1.25 rows=25 width=17) (actual time=0.036..0.036 rows=25.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on gym g  (cost=0.00..1.25 rows=25 width=17) (actual time=0.018..0.021 rows=25.00 loops=1)
+                                      Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=272 read=44
+Planning Time: 48.433 ms
+Execution Time: 680.582 ms

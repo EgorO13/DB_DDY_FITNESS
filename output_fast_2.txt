@@ -1,0 +1,70 @@
+Limit  (cost=16207.80..16207.93 rows=50 width=88) (actual time=596.353..596.384 rows=50.00 loops=1)
+  Buffers: shared hit=3625, temp read=4 written=28
+  ->  Sort  (cost=16207.80..16257.80 rows=20000 width=88) (actual time=596.349..596.369 rows=50.00 loops=1)
+        Sort Key: (COALESCE(cv.visits_cnt, '0'::bigint)) DESC, (COALESCE(ca.total_paid, '0'::numeric)) DESC
+        Sort Method: top-N heapsort  Memory: 36kB
+        Buffers: shared hit=3625, temp read=4 written=28
+        ->  Hash Left Join  (cost=14910.39..15543.42 rows=20000 width=88) (actual time=541.968..583.585 rows=20000.00 loops=1)
+              Hash Cond: (cl.client_id = ca.client_id)
+              Buffers: shared hit=3625, temp read=4 written=28
+              ->  Hash Left Join  (cost=4334.79..4815.30 rows=20000 width=34) (actual time=43.250..63.368 rows=20000.00 loops=1)
+                    Hash Cond: (cl.client_id = cv.client_id)
+                    Buffers: shared hit=1331
+                    ->  Seq Scan on client cl  (cost=0.00..428.00 rows=20000 width=26) (actual time=0.019..3.413 rows=20000.00 loops=1)
+                          Buffers: shared hit=228
+                    ->  Hash  (cost=4100.86..4100.86 rows=18714 width=12) (actual time=43.096..43.099 rows=19531.00 loops=1)
+                          Buckets: 32768  Batches: 1  Memory Usage: 1096kB
+                          Buffers: shared hit=1103
+                          ->  Subquery Scan on cv  (cost=3726.59..4100.86 rows=18714 width=12) (actual time=27.593..37.165 rows=19531.00 loops=1)
+                                Buffers: shared hit=1103
+                                ->  HashAggregate  (cost=3726.59..3913.72 rows=18714 width=12) (actual time=27.591..33.640 rows=19531.00 loops=1)
+                                      Group Key: visit.client_id
+                                      Batches: 1  Memory Usage: 1305kB
+                                      Buffers: shared hit=1103
+                                      ->  Seq Scan on visit  (cost=0.00..3353.00 rows=74717 width=4) (actual time=0.011..12.910 rows=75185.00 loops=1)
+                                            Filter: ((visit_date >= '2026-01-01'::date) AND (visit_date <= '2026-12-31'::date))
+                                            Rows Removed by Filter: 74815
+                                            Buffers: shared hit=1103
+              ->  Hash  (cost=10346.92..10346.92 rows=18295 width=52) (actual time=498.425..498.433 rows=19846.00 loops=1)
+                    Buckets: 32768  Batches: 1  Memory Usage: 1463kB
+                    Buffers: shared hit=2294, temp read=4 written=28
+                    ->  Subquery Scan on ca  (cost=9935.28..10346.92 rows=18295 width=52) (actual time=451.628..485.639 rows=19846.00 loops=1)
+                          Buffers: shared hit=2294, temp read=4 written=28
+                          ->  HashAggregate  (cost=9935.28..10163.97 rows=18295 width=52) (actual time=451.624..480.193 rows=19846.00 loops=1)
+                                Group Key: p.client_id
+                                Batches: 5  Memory Usage: 8241kB  Disk Usage: 200kB
+                                Buffers: shared hit=2294, temp read=4 written=28
+                                ->  Hash Left Join  (cost=6043.12..8935.11 rows=100017 width=18) (actual time=136.603..341.615 rows=100017.00 loops=1)
+                                      Hash Cond: (b.product_id = s.product_id)
+                                      Buffers: shared hit=2294
+                                      ->  Hash Left Join  (cost=5296.62..7926.04 rows=100017 width=18) (actual time=119.211..278.215 rows=100017.00 loops=1)
+                                            Hash Cond: (p.purchase_id = b.purchase_id)
+                                            Buffers: shared hit=2110
+                                            ->  Hash Right Join  (cost=2986.38..5353.25 rows=100017 width=14) (actual time=71.739..172.057 rows=100017.00 loops=1)
+                                                  Hash Cond: (pd.purchase_id = p.purchase_id)
+                                                  Buffers: shared hit=1472
+                                                  ->  Seq Scan on pay_dock pd  (cost=0.00..2236.00 rows=49854 width=10) (actual time=0.032..30.616 rows=50043.00 loops=1)
+                                                        Filter: ((payment_date >= '2026-01-01'::date) AND (payment_date <= '2026-12-31'::date))
+                                                        Rows Removed by Filter: 49957
+                                                        Buffers: shared hit=736
+                                                  ->  Hash  (cost=1736.17..1736.17 rows=100017 width=8) (actual time=71.359..71.360 rows=100017.00 loops=1)
+                                                        Buckets: 131072  Batches: 1  Memory Usage: 4931kB
+                                                        Buffers: shared hit=736
+                                                        ->  Seq Scan on purchase p  (cost=0.00..1736.17 rows=100017 width=8) (actual time=0.040..26.720 rows=100017.00 loops=1)
+                                                              Buffers: shared hit=736
+                                            ->  Hash  (cost=1888.21..1888.21 rows=33762 width=8) (actual time=47.009..47.010 rows=33318.00 loops=1)
+                                                  Buckets: 65536  Batches: 1  Memory Usage: 1814kB
+                                                  Buffers: shared hit=638
+                                                  ->  Seq Scan on booking b  (cost=0.00..1888.21 rows=33762 width=8) (actual time=0.022..30.237 rows=33318.00 loops=1)
+                                                        Filter: (status = 'visited'::booking_enum)
+                                                        Rows Removed by Filter: 66699
+                                                        Buffers: shared hit=638
+                                      ->  Hash  (cost=434.00..434.00 rows=25000 width=4) (actual time=17.071..17.072 rows=25000.00 loops=1)
+                                            Buckets: 32768  Batches: 1  Memory Usage: 1135kB
+                                            Buffers: shared hit=184
+                                            ->  Seq Scan on service s  (cost=0.00..434.00 rows=25000 width=4) (actual time=0.061..5.688 rows=25000.00 loops=1)
+                                                  Buffers: shared hit=184
+Planning:
+  Buffers: shared hit=36
+Planning Time: 1.230 ms
+Execution Time: 629.802 ms

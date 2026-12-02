@@ -1,0 +1,61 @@
+Hash Left Join  (cost=5471.95..5477.06 rows=100 width=124) (actual time=79.800..80.029 rows=100.00 loops=1)
+  Hash Cond: (st.staff_id = sw.staff_id)
+  Buffers: shared hit=1245
+  ->  Hash Join  (cost=18.63..22.96 rows=100 width=62) (actual time=0.520..0.699 rows=100.00 loops=1)
+        Hash Cond: (st.staff_role_id = sr.staff_role_id)
+        Buffers: shared hit=5
+        ->  Hash Right Join  (cost=17.07..21.09 rows=100 width=62) (actual time=0.489..0.637 rows=100.00 loops=1)
+              Hash Cond: (wig.staff_id = st.staff_id)
+              Buffers: shared hit=4
+              ->  GroupAggregate  (cost=12.82..15.57 rows=100 width=36) (actual time=0.170..0.278 rows=100.00 loops=1)
+                    Group Key: wig.staff_id
+                    Buffers: shared hit=2
+                    ->  Sort  (cost=12.82..13.32 rows=200 width=17) (actual time=0.165..0.182 rows=200.00 loops=1)
+                          Sort Key: wig.staff_id, g.address
+                          Sort Method: quicksort  Memory: 32kB
+                          Buffers: shared hit=2
+                          ->  Hash Join  (cost=1.56..5.18 rows=200 width=17) (actual time=0.027..0.072 rows=200.00 loops=1)
+                                Hash Cond: (wig.gym_id = g.gym_id)
+                                Buffers: shared hit=2
+                                ->  Seq Scan on work_in_gym wig  (cost=0.00..3.00 rows=200 width=8) (actual time=0.009..0.018 rows=200.00 loops=1)
+                                      Buffers: shared hit=1
+                                ->  Hash  (cost=1.25..1.25 rows=25 width=17) (actual time=0.013..0.013 rows=25.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on gym g  (cost=0.00..1.25 rows=25 width=17) (actual time=0.006..0.008 rows=25.00 loops=1)
+                                            Buffers: shared hit=1
+              ->  Hash  (cost=3.00..3.00 rows=100 width=30) (actual time=0.043..0.043 rows=100.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                    Buffers: shared hit=2
+                    ->  Seq Scan on staff st  (cost=0.00..3.00 rows=100 width=30) (actual time=0.019..0.029 rows=100.00 loops=1)
+                          Buffers: shared hit=2
+        ->  Hash  (cost=1.25..1.25 rows=25 width=8) (actual time=0.028..0.029 rows=25.00 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=1
+              ->  Seq Scan on staff_role sr  (cost=0.00..1.25 rows=25 width=8) (actual time=0.019..0.022 rows=25.00 loops=1)
+                    Buffers: shared hit=1
+  ->  Hash  (cost=5452.07..5452.07 rows=100 width=60) (actual time=79.259..79.261 rows=100.00 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 15kB
+        Buffers: shared hit=1240
+        ->  Subquery Scan on sw  (cost=5449.32..5452.07 rows=100 width=60) (actual time=79.143..79.221 rows=100.00 loops=1)
+              Buffers: shared hit=1240
+              ->  HashAggregate  (cost=5449.32..5451.07 rows=100 width=60) (actual time=79.141..79.204 rows=100.00 loops=1)
+                    Group Key: prod.staff_id
+                    Batches: 1  Memory Usage: 40kB
+                    Buffers: shared hit=1240
+                    ->  Hash Right Join  (cost=2963.48..4316.47 rows=50349 width=16) (actual time=17.321..60.573 rows=50079.00 loops=1)
+                          Hash Cond: (w.product_id = prod.product_id)
+                          Buffers: shared hit=1240
+                          ->  Seq Scan on workout w  (cost=0.00..1156.08 rows=75008 width=8) (actual time=0.024..8.750 rows=75008.00 loops=1)
+                                Buffers: shared hit=406
+                          ->  Hash  (cost=2334.12..2334.12 rows=50349 width=16) (actual time=17.110..17.110 rows=50079.00 loops=1)
+                                Buckets: 65536  Batches: 1  Memory Usage: 2860kB
+                                Buffers: shared hit=834
+                                ->  Seq Scan on product prod  (cost=0.00..2334.12 rows=50349 width=16) (actual time=0.010..10.177 rows=50079.00 loops=1)
+                                      Filter: ((product_date >= '2026-01-01'::date) AND (product_date <= '2026-12-31'::date))
+                                      Rows Removed by Filter: 49929
+                                      Buffers: shared hit=834
+Planning:
+  Buffers: shared hit=21
+Planning Time: 1.155 ms
+Execution Time: 81.235 ms
