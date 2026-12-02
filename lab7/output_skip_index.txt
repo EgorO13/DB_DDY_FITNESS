@@ -1,8 +1,21 @@
-Aggregate  (cost=3354.88..3354.89 rows=1 width=8) (actual time=26.336..26.338 rows=1.00 loops=1)
+Aggregate  (cost=3354.88..3354.89 rows=1 width=8) (actual time=30.325..30.326 rows=1.00 loops=1)
   Buffers: shared hit=1103
-  ->  Seq Scan on visit  (cost=0.00..3353.00 rows=750 width=0) (actual time=0.041..25.717 rows=12461.00 loops=1)
+  ->  Seq Scan on visit  (cost=0.00..3353.00 rows=750 width=0) (actual time=0.023..29.565 rows=12461.00 loops=1)
         Filter: (EXTRACT(month FROM visit_date) = '5'::numeric)
         Rows Removed by Filter: 137539
         Buffers: shared hit=1103
-Planning Time: 0.171 ms
-Execution Time: 26.372 ms
+Planning:
+  Buffers: shared hit=45 read=1
+Planning Time: 2.126 ms
+Execution Time: 30.359 ms
+
+
+Aggregate  (cost=3353.00..3353.01 rows=1 width=8) (actual time=21.570..21.570 rows=1.00 loops=1)
+  Buffers: shared hit=1103
+  ->  Seq Scan on visit  (cost=0.00..2978.00 rows=150000 width=0) (actual time=0.017..14.354 rows=150000.00 loops=1)
+        Filter: (visit_date >= '2025-01-01'::date)
+        Buffers: shared hit=1103
+Planning:
+  Buffers: shared hit=1 read=3
+Planning Time: 0.428 ms
+Execution Time: 21.602 ms
